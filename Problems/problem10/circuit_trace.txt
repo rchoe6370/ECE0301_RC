@@ -102,7 +102,7 @@ DO	set_resistance(3, 100)	!std::out_of_range: Resistor index out of range
 TRACE	set_component_value	1	-1	!Resistance can not be negative
 DO	set_resistance(0, -1)	!std::invalid_argument: Resistance can not be negative
 TRACE	network	1	1
-DO	VoltageDivider(9, res, 0)	!std::invalid_argument: Number of resistors must be > 1
+DO	VoltageDivider(9, res, 0)	!std::invalid_argument: Number of resistors must be >= 1
 DONE
 
 EXIT	0
@@ -172,7 +172,7 @@ DO	set_resistance(3, 100)	!std::out_of_range: Resistor index out of range
 TRACE	set_component_value	1	-1	!Resistance can not be negative
 DO	set_resistance(0, -1)	!std::invalid_argument: Resistance can not be negative
 TRACE	network	2	1
-DO	CurrentDivider(0.006, res, 0)	!std::invalid_argument: Number of resistors must be > 1
+DO	CurrentDivider(0.006, res, 0)	!std::invalid_argument: Number of resistors must be >= 1
 DONE
 
 EXIT	0

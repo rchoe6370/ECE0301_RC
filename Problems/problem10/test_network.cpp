@@ -355,3 +355,51 @@ TEST_CASE("Network: Test PracticalVsCircuit", "[network]")
   REQUIRE_THROWS_AS(comp_ptr->set_value(-1.0), std::invalid_argument);
   REQUIRE(compare_double(r.get_value(), 10.0));
 } 
+
+TEST_CASE("Network: Test CHECKOFF", "[network]")
+{
+  double current = 0.012;
+  const int num1 = 3;
+  double res1[num1] = {2000, 3000, 6000};
+  CurrentDivider div1(current, res1, num1);
+
+  const int num2 = 4;
+  double res2[num2] = {2000, 3000, 6000, 1000};
+  CurrentDivider div2(current, res2, num2);
+
+  // Test node voltages are appropriate and currents
+  REQUIRE(compare_double(div1.get_node_voltage(0), 0.0));
+  REQUIRE(div1.get_node_voltage(1) > div2.get_node_voltage(1));
+  REQUIRE(div1.get_resistor_current(0) > div2.get_resistor_current(0));
+  REQUIRE(div1.get_resistor_current(1) > div2.get_resistor_current(1));
+  REQUIRE(div1.get_resistor_current(2) > div2.get_resistor_current(2));
+}
+
+#include <vector>
+
+class PracticalIsCircuit : public CurrentDivider
+{
+  public:
+    PracticalIsCircuit(double cs, double rs, double rl)
+        : CurrentDivider(cs, std::vector<double>{rs, rl}.data(), 2) {
+
+    }
+
+    double get_load_current() const {
+        return get_resistor_current(1);
+    }
+
+    void set_load(double rl) {
+        set_resistance(1, rl);
+    }
+};
+
+TEST_CASE("Checkoff 10 Task A: PracticalIsCircuit", "[checkoff]") {
+  PracticalIsCircuit pis(0.1, 1000, 3000);
+  REQUIRE(std::abs(pis.get_load_current() - 0.025) < 1e-9);   // 0.1 * 1k / (1k + 3k)
+  pis.set_load(1000);
+  REQUIRE(std::abs(pis.get_load_current() - 0.05) < 1e-9);    // matched load: half the source current
+  REQUIRE(std::abs(pis.get_resistance(1) - 1000) < 1e-9);
+  REQUIRE_THROWS_AS(pis.set_load(-1), std::invalid_argument);
+}
+
