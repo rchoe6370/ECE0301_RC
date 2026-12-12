@@ -88,7 +88,35 @@ void Simulator::update_squirrel(Location loc)
 
 void Simulator::update_fox(Location loc)
 {
-  // TODO
+  Agent *fox = simgrid.get_cell(loc);
+  int n = size();
+  
+  if (!fox->can_act()) {
+    remove(loc);
+    return;
+  }
+
+  for (int i = 0; i < Fox::MOVES; i++) {
+    Location target = loc_from_direction(loc, fox->action());
+    bool inside = target.row >= 0 && target.row < n && target.col >= 0 && target.col < n;
+    
+    if (inside) {
+      AgentType type = get_type(target);
+
+      if (type == NONE || type == SQUL) {
+        if (type == SQUL) {
+          fox->energize(simgrid.get_cell(target)->get_energy());
+          remove(target);
+        }
+
+        simgrid.move(loc, target);
+        fox->act();
+        return;
+      }
+    }
+    fox->next_action();
+  }
+  fox->act();
 }
 
 // Public methods.
