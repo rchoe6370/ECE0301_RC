@@ -7,15 +7,10 @@ struct Location
   int col;
 };
 
-/*
-TODO (Milestone 1 of the problem statement)
-  1. Grid.hpp: make Grid a template class (the cells hold T* instead of int*).
-  2. Grid.hpp: add #include "Grid.tpp" just above #endif.
-  3. Grid.tpp: turn every method definition into a template definition.
-  4. Simulator.hpp: change "Grid simgrid;" to "Grid<Agent> simgrid;".
-*/
+// Each cell know holds a Pointer to T, this lets Grid hold Acorns, Squirrels etc
+// through polymorphism. 
 template <typename T>
-class Grid // TODO: make this a template class
+class Grid 
 {
 private:
   int size;

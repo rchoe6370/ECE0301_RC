@@ -37,6 +37,7 @@ Direction Fox::action() const
   return FOX_DIRS[dir_index];
 }
 
+
 Direction Fox::next_action()
 {
   if (dir_index + 1 >= MOVES) {
@@ -52,6 +53,7 @@ bool Fox::can_act() const
   return energy > 0;
 }
 
+// paying energy and moving
 bool Fox::act()
 {
   if (energy <= 0) {

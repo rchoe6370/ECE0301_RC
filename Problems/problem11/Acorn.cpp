@@ -55,6 +55,7 @@ bool Acorn::can_act() const
     return energy >= GROW_ENERGY;
 }
 
+// uses up GROW_ENERGY and advances direction
 bool Acorn::act()
 {
     if (energy >= GROW_ENERGY) {

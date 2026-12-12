@@ -482,8 +482,9 @@ TEST_CASE("Simulator: the whole park", "[simulator]")
   si.export_animation("my_park", 18, 45);
 }
 
-// ---------- My own test cases (Section 5) ----------
+// my test cases
 
+// grid constructor and resize() cannot accept 0 or less
 TEST_CASE("Grid: invalid sizes", "[grid]")
 {
   REQUIRE_THROWS_AS(Grid<int>(0), std::invalid_argument);
@@ -494,6 +495,7 @@ TEST_CASE("Grid: invalid sizes", "[grid]")
   REQUIRE_THROWS_AS(g.resize(-2), std::invalid_argument);
 }
 
+// resize keeps old contents and can be shirnking/growing
 TEST_CASE("Grid: resize", "[grid]")
 {
   Grid<int> g(5);
@@ -511,6 +513,7 @@ TEST_CASE("Grid: resize", "[grid]")
   REQUIRE(*g.get_cell(Location{5, 5}) == 4);
 }
 
+//cannot move off grid
 TEST_CASE("Grid: move out of range throws", "[grid]")
 {
   Grid<int> g(3);
@@ -521,6 +524,7 @@ TEST_CASE("Grid: move out of range throws", "[grid]")
   REQUIRE(*g.get_cell(Location{1, 1}) == 1);
 }
 
+//energy must be above grow_energy
 TEST_CASE("Acorn: energy", "[acorn]")
 {
   // acorn below GROW_ENERGY does nothing
@@ -531,6 +535,7 @@ TEST_CASE("Acorn: energy", "[acorn]")
   REQUIRE(a.action() == LEFT);
 }
 
+//growing only uses GROW_ENERGY not all energy
 TEST_CASE("Acorn: leftover energy survives growing", "[acorn]")
 {
   Acorn a(Acorn::GROW_ENERGY + 7);
@@ -538,6 +543,7 @@ TEST_CASE("Acorn: leftover energy survives growing", "[acorn]")
   REQUIRE(a.get_energy() == 7);
 }
 
+// should add to current energy
 TEST_CASE("Acorn: energize adds PHOTO_ENERGY plus the argument", "[acorn]")
 {
   Acorn a(0);
@@ -545,6 +551,7 @@ TEST_CASE("Acorn: energize adds PHOTO_ENERGY plus the argument", "[acorn]")
   REQUIRE(a.get_energy() == Acorn::PHOTO_ENERGY + 10);
 }
 
+// squirrel does nothing
 TEST_CASE("Squirrel: zero energy cannot act", "[squirrel]")
 {
   Squirrel s(0);
@@ -554,6 +561,7 @@ TEST_CASE("Squirrel: zero energy cannot act", "[squirrel]")
   REQUIRE(s.action() == UP); // direction unchanged
 }
 
+// energize accumlates
 TEST_CASE("Squirrel: energize accumulates", "[squirrel]")
 {
   Squirrel s;
@@ -563,6 +571,7 @@ TEST_CASE("Squirrel: energize accumulates", "[squirrel]")
   REQUIRE(s.get_energy() == 4 * Squirrel::MOVE_ENERGY + 13);
 }
 
+// fox defaults with energy and direction
 TEST_CASE("Fox: defaults", "[fox]")
 {
   Fox f;
@@ -572,6 +581,7 @@ TEST_CASE("Fox: defaults", "[fox]")
   REQUIRE(f.can_act());
 }
 
+// fox movement order
 TEST_CASE("Fox: next_action sequence", "[fox]")
 {
   Fox f;
@@ -592,6 +602,8 @@ TEST_CASE("Fox: energy clamps at zero", "[fox]")
   REQUIRE_FALSE(low.act());
 }
 
+// done is true for empty or acorn only grid
+//clear emptes everything
 TEST_CASE("Simulator: done and clear", "[sim]")
 {
   Simulator si(3);
@@ -608,6 +620,7 @@ TEST_CASE("Simulator: done and clear", "[sim]")
   REQUIRE(si.get_type(Location{1, 1}) == NONE);
 }
 
+// acorn gain sun for ticks and then grows left
 TEST_CASE("Simulator: acorn photosynthesizes and grows", "[sim]")
 {
   Simulator si(5);

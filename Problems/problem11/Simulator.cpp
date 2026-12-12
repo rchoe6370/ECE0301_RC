@@ -31,11 +31,13 @@ Location Simulator::loc_from_direction(Location loc, Direction dir)
   return newloc;
 }
 
+//grow if enough energy other photosynthesize
 void Simulator::update_acorn(Location loc)
 {
   Agent *acorn = simgrid.get_cell(loc);
   int n = size();
   
+  //if it cant grow, it just photosynthesizes
   if (!acorn->can_act()) {
     acorn->energize(0);
     return;
@@ -44,11 +46,13 @@ void Simulator::update_acorn(Location loc)
   for (int i = 0; i < Acorn::MOVES; i++) {
     Location target = loc_from_direction(loc, acorn->action());
     bool inside = target.row >= 0 && target.row < n && target.col >= 0 && target.col < n;
+    //can only move into empty cell
     if (inside && get_type(target) == NONE) {
       acorn->act();
       set(target, ACORN);
       return;
     }
+    //stuck but keep energy
     acorn->next_action();
   }
 }
@@ -70,8 +74,10 @@ void Simulator::update_squirrel(Location loc)
     if (inside) {
       AgentType type = get_type(target);
 
+      //only empty cell or acorn
       if (type == NONE || type == ACORN) {
         if (type == ACORN) {
+          //take energy of acorn and remove it
           squl->energize(simgrid.get_cell(target)->get_energy());
           remove(target);
         }
@@ -81,16 +87,20 @@ void Simulator::update_squirrel(Location loc)
         return;
       }
     }
+    //blocked so try next direction
     squl->next_action();
   }
+  //pay energy if stuck
   squl->act();
 }
+
 
 void Simulator::update_fox(Location loc)
 {
   Agent *fox = simgrid.get_cell(loc);
   int n = size();
   
+  // fox with zero energy is dead
   if (!fox->can_act()) {
     remove(loc);
     return;
@@ -102,20 +112,25 @@ void Simulator::update_fox(Location loc)
     
     if (inside) {
       AgentType type = get_type(target);
-
+      
+      //can only move to empty cell or squirrel cell
       if (type == NONE || type == SQUL) {
         if (type == SQUL) {
+          // takes squirrels energy and also removes the squirrel
           fox->energize(simgrid.get_cell(target)->get_energy());
           remove(target);
         }
 
+        //moving and updating energy
         simgrid.move(loc, target);
         fox->act();
         return;
       }
     }
+    //if blcoked
     fox->next_action();
   }
+  // all direcitons are blocked, pay energy
   fox->act();
 }
 
@@ -134,6 +149,7 @@ int Simulator::size() const
   return simgrid.get_size();
 }
 
+//return type of agent at loc
 AgentType Simulator::get_type(Location loc) const
 {
   Agent *agent = simgrid.get_cell(loc);
@@ -143,6 +159,7 @@ AgentType Simulator::get_type(Location loc) const
   return agent->get_type();
 }
 
+//creating new agent at the given loc
 bool Simulator::set(Location loc, AgentType atype)
 {
   if (atype == NONE || simgrid.get_cell(loc) != nullptr) {
@@ -165,6 +182,7 @@ bool Simulator::set(Location loc, AgentType atype)
   
 }
 
+//done means grid is empty or only acorns remain
 bool Simulator::done() const
 {
   int n = size();
@@ -179,6 +197,7 @@ bool Simulator::done() const
   return true;
 }
 
+// deletes the agent at loc
 bool Simulator::remove(Location loc)
 {
   if (get_type(loc) == NONE)
@@ -194,6 +213,7 @@ void Simulator::clear()
   simgrid.clear();
 }
 
+//add energy to the agent at loc
 bool Simulator::energize(Location loc, int energy)
 {
   if (simgrid.get_cell(loc) == nullptr)
@@ -204,6 +224,7 @@ bool Simulator::energize(Location loc, int energy)
   return true;
 }
 
+// visit every cell and update whatever agent is there
 void Simulator::update()
 {
   int size = simgrid.get_size();

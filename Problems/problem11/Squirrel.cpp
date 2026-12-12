@@ -37,6 +37,7 @@ Direction Squirrel::action() const
   return SQUL_DIRS[dir_index];
 }
 
+// wrap direction again if at end of sequences
 Direction Squirrel::next_action()
 {
   if (dir_index + 1 >= MOVES) {
@@ -47,11 +48,14 @@ Direction Squirrel::next_action()
    return SQUL_DIRS[dir_index];
 }
 
+// energy just has to be above 0
 bool Squirrel::can_act() const
 {
   return energy > 0;
 }
 
+// pay energy and advance direction
+// if no energy then do nothing, plus energy clamps at 0
 bool Squirrel::act()
 {
   if (energy <= 0) {
