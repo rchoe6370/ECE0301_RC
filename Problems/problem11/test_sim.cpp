@@ -415,7 +415,50 @@ TEST_CASE("Simulator: Fox animation (add your own REQUIRE statements)", "[simula
   REQUIRE(si.set(Location{4, 2}, FOX));
   REQUIRE(si.set(Location{3, 3}, SQUL));
   REQUIRE(si.set(Location{1, 2}, ACORN));
-  si.export_animation("fox_animation", 7, 90); // 7 steps, exported as a gif; compare with the statement
+
+  si.update(); // tick 1: squirrel UP, fox UP
+  REQUIRE(si.get_type(Location{3, 2}) == FOX);
+  REQUIRE(si.get_type(Location{2, 3}) == SQUL);
+  REQUIRE(si.get_type(Location{4, 2}) == NONE);
+  REQUIRE(si.get_type(Location{3, 3}) == NONE);
+
+  si.update(); // tick 2: squirrel LEFT, fox UP onto it and eats it
+  REQUIRE(si.get_type(Location{2, 2}) == FOX);
+  REQUIRE(si.get_type(Location{2, 3}) == NONE);
+  REQUIRE(si.get_type(Location{3, 2}) == NONE);
+  REQUIRE_FALSE(si.done()); // fox still alive
+
+  si.update(); // tick 3: UP is the acorn, fox goes LEFT
+  REQUIRE(si.get_type(Location{2, 1}) == FOX);
+  REQUIRE(si.get_type(Location{1, 2}) == ACORN);
+  REQUIRE(si.get_type(Location{2, 2}) == NONE);
+
+  si.update(); // tick 4: acorn grows LEFT, UP blocked again, fox goes LEFT
+  REQUIRE(si.get_type(Location{1, 1}) == ACORN);
+  REQUIRE(si.get_type(Location{2, 0}) == FOX);
+  REQUIRE(si.get_type(Location{2, 1}) == NONE);
+
+  si.update(); // tick 5: UP into column 0
+  REQUIRE(si.get_type(Location{1, 0}) == FOX);
+  REQUIRE(si.get_type(Location{2, 0}) == NONE);
+
+  si.update(); // tick 6: UP into the corner
+  REQUIRE(si.get_type(Location{0, 0}) == FOX);
+  REQUIRE(si.get_type(Location{1, 0}) == NONE);
+
+  si.update(); // tick 7: stuck in the corner, still there
+  REQUIRE(si.get_type(Location{0, 0}) == FOX);
+
+  // the acorns were never eaten
+  REQUIRE(si.get_type(Location{1, 1}) == ACORN);
+  REQUIRE(si.get_type(Location{1, 2}) == ACORN);
+
+  // same setup again, just to record the GIF
+  Simulator si_cp(5);
+  REQUIRE(si_cp.set(Location{4, 2}, FOX));
+  REQUIRE(si_cp.set(Location{3, 3}, SQUL));
+  REQUIRE(si_cp.set(Location{1, 2}, ACORN));
+  si_cp.export_animation("fox_animation", 7, 90);
 }
 
 // The whole park from the top of the problem statement.
@@ -439,4 +482,213 @@ TEST_CASE("Simulator: the whole park", "[simulator]")
   si.export_animation("my_park", 18, 45);
 }
 
-// TODO: Your test cases here (Section 5 of the problem statement)
+// ---------- My own test cases (Section 5) ----------
+
+TEST_CASE("Grid: invalid sizes", "[grid]")
+{
+  REQUIRE_THROWS_AS(Grid<int>(0), std::invalid_argument);
+  REQUIRE_THROWS_AS(Grid<int>(-20), std::invalid_argument);
+
+  Grid<int> g(5);
+  REQUIRE_THROWS_AS(g.resize(0), std::invalid_argument);
+  REQUIRE_THROWS_AS(g.resize(-2), std::invalid_argument);
+}
+
+TEST_CASE("Grid: resize", "[grid]")
+{
+  Grid<int> g(5);
+  g.set_cell(Location{4, 4}, new int(3));
+
+  g.resize(2);
+  REQUIRE(g.get_size() == 2);
+  REQUIRE(g.get_cell(Location{1, 1}) == nullptr);
+  REQUIRE_THROWS_AS(g.get_cell(Location{4, 4}), std::out_of_range);
+
+  g.resize(6);
+  REQUIRE(g.get_size() == 6);
+  REQUIRE(g.get_cell(Location{4, 4}) == nullptr);
+  g.set_cell(Location{5, 5}, new int(4));
+  REQUIRE(*g.get_cell(Location{5, 5}) == 4);
+}
+
+TEST_CASE("Grid: move out of range throws", "[grid]")
+{
+  Grid<int> g(3);
+  g.set_cell(Location{1, 1}, new int(1));
+  REQUIRE_THROWS_AS(g.move(Location{1, 1}, Location{3, 1}), std::out_of_range);
+  REQUIRE_THROWS_AS(g.move(Location{1, 1}, Location{1, -1}), std::out_of_range);
+  REQUIRE_THROWS_AS(g.move(Location{5, 5}, Location{1, 0}), std::out_of_range);
+  REQUIRE(*g.get_cell(Location{1, 1}) == 1);
+}
+
+TEST_CASE("Acorn: energy", "[acorn]")
+{
+  // acorn below GROW_ENERGY does nothing
+  Acorn a;
+  REQUIRE_FALSE(a.can_act());
+  REQUIRE_FALSE(a.act());
+  REQUIRE(a.get_energy() == Acorn::PHOTO_ENERGY);
+  REQUIRE(a.action() == LEFT);
+}
+
+TEST_CASE("Acorn: leftover energy survives growing", "[acorn]")
+{
+  Acorn a(Acorn::GROW_ENERGY + 7);
+  REQUIRE(a.act());
+  REQUIRE(a.get_energy() == 7);
+}
+
+TEST_CASE("Acorn: energize adds PHOTO_ENERGY plus the argument", "[acorn]")
+{
+  Acorn a(0);
+  a.energize(10);
+  REQUIRE(a.get_energy() == Acorn::PHOTO_ENERGY + 10);
+}
+
+TEST_CASE("Squirrel: zero energy cannot act", "[squirrel]")
+{
+  Squirrel s(0);
+  REQUIRE_FALSE(s.can_act());
+  REQUIRE_FALSE(s.act());
+  REQUIRE(s.get_energy() == 0);
+  REQUIRE(s.action() == UP); // direction unchanged
+}
+
+TEST_CASE("Squirrel: energize accumulates", "[squirrel]")
+{
+  Squirrel s;
+  s.energize(3);
+  REQUIRE(s.get_energy() == 4 * Squirrel::MOVE_ENERGY + 3);
+  s.energize(10);
+  REQUIRE(s.get_energy() == 4 * Squirrel::MOVE_ENERGY + 13);
+}
+
+TEST_CASE("Fox: defaults", "[fox]")
+{
+  Fox f;
+  REQUIRE(f.get_type() == FOX);
+  REQUIRE(f.get_energy() == 7 * Fox::MOVE_ENERGY);
+  REQUIRE(f.action() == UP);
+  REQUIRE(f.can_act());
+}
+
+TEST_CASE("Fox: next_action sequence", "[fox]")
+{
+  Fox f;
+  REQUIRE(f.next_action() == UP);
+  REQUIRE(f.next_action() == UP);
+  REQUIRE(f.next_action() == LEFT);
+  REQUIRE(f.next_action() == UP);
+  REQUIRE(f.get_energy() == 7 * Fox::MOVE_ENERGY);
+}
+
+// energy cannot go lower than 0
+TEST_CASE("Fox: energy clamps at zero", "[fox]")
+{
+  Fox low(Fox::MOVE_ENERGY - 1);
+  REQUIRE(low.act());
+  REQUIRE(low.get_energy() == 0);
+  REQUIRE_FALSE(low.can_act());
+  REQUIRE_FALSE(low.act());
+}
+
+TEST_CASE("Simulator: done and clear", "[sim]")
+{
+  Simulator si(3);
+  REQUIRE(si.done());
+  REQUIRE(si.set(Location{0, 0}, ACORN));
+  REQUIRE(si.done()); // still done since only acorns
+  REQUIRE(si.set(Location{2, 2}, SQUL));
+  REQUIRE_FALSE(si.done());
+  REQUIRE(si.set(Location{1, 1}, FOX));
+  si.clear();
+  REQUIRE(si.done());
+  REQUIRE(si.get_type(Location{0, 0}) == NONE);
+  REQUIRE(si.get_type(Location{2, 2}) == NONE);
+  REQUIRE(si.get_type(Location{1, 1}) == NONE);
+}
+
+TEST_CASE("Simulator: acorn photosynthesizes and grows", "[sim]")
+{
+  Simulator si(5);
+  Location c{2, 2};
+  Location left{2, 1};
+  REQUIRE(si.set(c, ACORN));
+  for (int i = 0; i < 3; i++)
+  {
+    si.update();
+    REQUIRE(si.get_type(left) == NONE);
+  }
+  si.update(); // 20: grows LEFT
+  REQUIRE(si.get_type(left) == ACORN);
+  REQUIRE(si.get_type(Location{1, 2}) == NONE);
+}
+
+TEST_CASE("Simulator: fox eats a squirrel and gets energy", "[sim]")
+{
+  Simulator si(3);
+  REQUIRE(si.set(Location{0, 0}, SQUL));
+  REQUIRE(si.set(Location{1, 0}, FOX));
+  si.update();
+  // fox eats the squirrel in the corner
+  REQUIRE(si.get_type(Location{0, 0}) == FOX);
+  REQUIRE(si.get_type(Location{1, 0}) == NONE);
+  REQUIRE(si.done() == false);
+
+  for (int i = 0; i < 9; i++)
+  {
+    si.update();
+    REQUIRE(si.get_type(Location{0, 0}) == FOX);
+  }
+  si.update();
+  REQUIRE(si.get_type(Location{0, 0}) == NONE);
+}
+
+TEST_CASE("Simulator: two stacked squirrels", "[sim]")
+{
+  Simulator si(3);
+  Location upper{0, 2};
+  Location lower{1, 2};
+  REQUIRE(si.set(upper, SQUL));
+  REQUIRE(si.set(lower, SQUL));
+
+  si.update();
+  REQUIRE(si.get_type(Location{0, 1}) == SQUL); // upper, moved LEFT
+  REQUIRE(si.get_type(Location{0, 2}) == SQUL); // lower, moved UP
+  REQUIRE(si.get_type(Location{1, 2}) == NONE);
+  REQUIRE(si.get_type(Location{0, 0}) == NONE);
+
+  // both squirrels move left, other cells are now empty
+  si.update();
+  REQUIRE(si.get_type(Location{0, 0}) == SQUL);
+  REQUIRE(si.get_type(Location{0, 1}) == SQUL);
+  REQUIRE(si.get_type(Location{0, 2}) == NONE);
+  REQUIRE(si.get_type(Location{1, 0}) == NONE);
+  REQUIRE(si.get_type(Location{1, 1}) == NONE);
+  REQUIRE(si.get_type(Location{1, 2}) == NONE);
+}
+
+TEST_CASE("Simulator: fox with acorn above and squirrel left", "[sim]")
+{
+  Simulator si(3);
+  Location acorn{1, 1};
+  Location fox{2, 1};
+  Location squl{2, 0};
+  REQUIRE(si.set(acorn, ACORN));
+  REQUIRE(si.set(fox, FOX));
+  REQUIRE(si.set(squl, SQUL));
+
+  // acorn photosynthesizes and doesn't move
+  // squirrel moves up and fox is blocked so it moves left
+  si.update();
+
+  REQUIRE(si.get_type(Location{1, 1}) == ACORN); // acorn never eaten
+  REQUIRE(si.get_type(Location{1, 0}) == SQUL);  // squirrel moved UP
+  REQUIRE(si.get_type(Location{2, 0}) == FOX);   // fox moved LEFT into the vacated cell
+  REQUIRE(si.get_type(Location{2, 1}) == NONE);  // other cells are empty now
+  REQUIRE(si.get_type(Location{0, 0}) == NONE);
+  REQUIRE(si.get_type(Location{0, 1}) == NONE);
+  REQUIRE(si.get_type(Location{0, 2}) == NONE);
+  REQUIRE(si.get_type(Location{1, 2}) == NONE);
+  REQUIRE(si.get_type(Location{2, 2}) == NONE);
+}

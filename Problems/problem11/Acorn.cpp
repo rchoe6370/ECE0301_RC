@@ -40,6 +40,8 @@ Direction Acorn::action() const
 
 Direction Acorn::next_action()
 {
+    // if at end nof direction array, wrap back to beginning
+    // else just move forward one step
    if (dir_index + 1 >= MOVES) {
     dir_index = 0;
    } else {
