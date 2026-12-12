@@ -4,7 +4,7 @@ const int Acorn::PHOTO_ENERGY = 5;
 const int Acorn::GROW_ENERGY = 20;
 const int Acorn::MOVES = 4;
 
-static const Direction ACORN_DIRS[Acorn::MOVES] = {LEFT, UP, RIGHT, DOWN};
+static const Direction ACORN_DIRS[4] = {LEFT, UP, RIGHT, DOWN};
 
 Acorn::Acorn()
 {
@@ -20,7 +20,7 @@ Acorn::Acorn(int e)
 
 AgentType Acorn::get_type() const
 {
-    return AgentType::ACORN;
+    return ACORN;
 }
 
 int Acorn::get_energy() const

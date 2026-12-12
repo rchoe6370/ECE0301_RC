@@ -3,53 +3,67 @@
 const int Squirrel::MOVES = 2;
 const int Squirrel::MOVE_ENERGY = 5;
 
+static const Direction SQUL_DIRS[2] = {UP, LEFT};
+
 Squirrel::Squirrel()
 {
-  // TODO
+  energy = MOVE_ENERGY * 4;
+  dir_index = 0;
 }
 
 Squirrel::Squirrel(int e)
 {
-  // TODO
+  energy = e;
+  dir_index = 0;
 }
 
 AgentType Squirrel::get_type() const
 {
-  // TODO
-  return NONE;
+  return SQUL;
 }
 
 int Squirrel::get_energy() const
 {
-  // TODO
-  return 0;
+  return energy;
 }
 
 void Squirrel::energize(int e)
 {
-  // TODO
+  energy += e;
 }
 
 Direction Squirrel::action() const
 {
-  // TODO
-  return RIGHT;
+  return SQUL_DIRS[dir_index];
 }
 
 Direction Squirrel::next_action()
 {
-  // TODO
-  return RIGHT;
+  if (dir_index + 1 >= MOVES) {
+    dir_index = 0;
+   } else {
+    dir_index = dir_index + 1;
+   }
+   return SQUL_DIRS[dir_index];
 }
 
 bool Squirrel::can_act() const
 {
-  // TODO
-  return false;
+  return energy > 0;
 }
 
 bool Squirrel::act()
 {
-  // TODO
-  return false;
+  if (energy <= 0) {
+    return false;
+  } else {
+    energy -= MOVE_ENERGY;
+
+    if (energy < 0) {
+      energy = 0;
+    }
+  }
+
+  next_action();
+  return true;
 }
